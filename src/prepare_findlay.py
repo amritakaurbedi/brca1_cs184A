@@ -106,7 +106,6 @@ def main() -> None:
     """Runs the module and writes data/processed/findlay.csv"""
     df = add_rna_flag(add_exon(keep_missense(load())))
     check_reference_bases(df)
-    df["rna_depleted"] = (df["rna_rep1"] < -1.0) & (df["rna_rep2"] < -1.0)
     df.to_csv(FINDLAY_CSV, index=False)
     print(f"wrote {FINDLAY_CSV} ({len(df)} rows)")
     print(df["function_class"].value_counts())

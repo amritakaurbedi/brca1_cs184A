@@ -39,5 +39,5 @@ def main()-> None:
     merged.to_csv(out, index = False)
     print(f"wrote {out}")
 
-    if __name__ == "__main__":
-        main()
+if __name__ == "__main__":
+    main()
