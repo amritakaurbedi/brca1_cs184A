@@ -10,3 +10,22 @@ TABLES = ROOT / "results" / "tables"
 
 for d in (INTERIM, PROCESSED, FIGURES, TABLES):
     d.mkdir(parents=True, exist_ok=True)
+
+# Inputs
+FINDLAY_XLSX = RAW / "findlay_2018.xlsx"
+ESM_CSV = RAW / "esm1b_brca1.csv"
+STARITA_XLSX = RAW / "starita_2018_hdr.xlsx"
+GENOME_FASTA = RAW / "genome" / "Homo_sapiens.GRCh37.dna.primary_assembly.fa"
+
+#Analysis Settings
+SEED = 0
+TARGET_FPR = 0.05                   # threshold is picked on training folds to hit this
+RNA_DEPLETED_CUTOFF = -1.0          # both replicates below this => RNA-depleted
+DROP_LABELS = ("intermediate",)
+BRCA1_CHROM = "17"
+
+FEATURE_SETS = {
+    "esm_only": ["esm1b_score"],
+    "spliceai_only": ["spliceai_max_delta"],
+    "combined": ["esm1b_score", "spliceai_max_delta"],
+}
