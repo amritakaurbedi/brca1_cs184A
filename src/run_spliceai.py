@@ -8,7 +8,7 @@ VCF_IN = INTERIM / "variants.vcf"
 VCF_OUT = INTERIM / "variants.spliceai.vcf"
 ANNOTATION = "grch37"
 
-def write_vcf(df: pd. DataFrame) -> None:
+def write_vcf(df: pd.DataFrame) -> None:
     """Write a minimal VCF of the variants for SpliceAI to score."""
 
     with VCF_IN.open("w") as fh:
@@ -40,8 +40,8 @@ def parse() -> pd.DataFrame:
                         deltas = [float(x) for x in parts[2:6]]
                     break
             rows.append(dict(chrom=f[0], pos=int(f[1]), ref=f[3], alt=f[4], 
-                             ds_ag=deltas[0], ds_a1=deltas[1],
-                             ds_dg=deltas[2], ds_d1 = deltas[3]))
+                             ds_ag=deltas[0], ds_al=deltas[1],
+                             ds_dg=deltas[2], ds_dl = deltas[3]))
     out = pd.DataFrame(rows)
     out["spliceai_max_delta"] = out[["ds_ag", "ds_al", "ds_dg", "ds_dl"]].max(axis=1)
     return out
