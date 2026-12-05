@@ -3,7 +3,7 @@ Writes data/interim/findlay.csv with one row per distinct DNA variant
 """
 
 import pandas as pd
-from config import FINDLAY_XLSX, INTERIM, GENOME_FASTA, BRCA1_CHROM
+from config import FINDLAY_XLSX, INTERIM, GENOME_FASTA, BRCA1_CHROM, RNA_DEPLETED_CUTOFF
 
 SHEET = 0
 
@@ -13,7 +13,7 @@ COLUMN_MAP = {
     "pos": "position (hg19)",
     "ref": "reference",
     "alt": "alt",
-    "exon": "exon",
+    "experiment": "experiment",
     "consequence": "consequence",
     "aa_pos": "aa_pos",
     "aa_ref": "aa_ref",
@@ -28,7 +28,7 @@ def load() -> pd.DataFrame:
     Returns a DataFrame renamed to the pipeline's internal column names.
     Raises KeyError if any expected column is absent.
     """
-    df = pd.read_excel(FINDLAY_XLSX,sheet_name=SHEET)
+    df = pd.read_excel(FINDLAY_XLSX,sheet_name=SHEET, header=2, na_values=["NA"])
     missing = [c for c in COLUMN_MAP.values() if c not in df.columns]
     if missing:
         raise KeyError(
@@ -40,7 +40,7 @@ def load() -> pd.DataFrame:
 
 def keep_missense(df:pd.DataFrame) -> pd.DataFrame:
     """Filter to missense SNVs, one row per distinct DNA variant."""
-    out = df[df["consequence"].str.lower().str.contains("missense", na=False)].c
+    out = df[df["consequence"].str.lower().str.contains("missense", na=False)].copy()
     out["chrom"] = out["chrom"].astype(str).str.removeprefix("chr")
     out = out[out["chrom"] == BRCA1_CHROM]
     # one row per distinct DNA change, even when two give the same substitution
@@ -56,9 +56,9 @@ def check_reference_bases(df: pd.DataFrame) -> None:
         return
     from pyfaidx import Fasta
 
-    genome = Fasta(str(GENOME_FASTA) as_raw = True, sequence_always_upper=True)
+    genome = Fasta(str(GENOME_FASTA), as_raw = True, sequence_always_upper=True)
     bad = []
-    for row in df.itertuples:
+    for row in df.itertuples():
         actual = genome[row.chrom][row.pos-1 : row.pos]
         if actual != row.ref:
             bad.append((row.pos, row.ref, actual))
@@ -68,6 +68,38 @@ def check_reference_bases(df: pd.DataFrame) -> None:
             "The assembly is almost certainly wrong."
         )
     print(f"reference base matches the FASTA for all {len(df)} variants")
+
+def add_exon(df: pd.DataFrame) -> pd.DataFrame:
+    """Derive the exon number from the 'experiment' column."""
+    out = df.copy()
+    exon = out["experiment"].str.extract(r"^X(\d+)$", expand = False)
+
+    if exon.isna().any():
+        bad = sorted(out.loc[exon.isna(), "experiment"].unique())
+        raise AssertionError(f"experiment values not of the form X<number>: {bad}")
+
+    out["exon"] = exon.astype(int)
+    found = sorted(out["exon"].unique())
+    if len(found) != 13:
+        raise AssertionError(f"expected 13 exons, found {len(found)}: {found}")
+
+    print(f"exons: {found}")
+    return out
+
+def add_rna_flag(df: pd.DataFrame) -> pd.DataFrame:
+    """Add 'rna_depleted' and 'rna_measured' from the two replicate scores."""
+
+    out = df.copy()
+    r1,r2 = out ["rna_rep1"], out["rna_rep2"]
+
+    out["rna_measured"] = r1.nota() & r2.nota()
+    out["rna_depleted"] = (
+        out["rna_measured"] & (r1 < RNA_DEPLETED_CUTOFF) & (r2 < RNA_DEPLETED_CUTOFF)
+    )
+
+    n_missing = int((~out["rna_measured"]).sum())
+    print(f"RNA: {n_missing} variants missing a replicate score; "
+          f"{int(out["rna_depleted"].sum())} of ")
 
 def main() -> None:
     """Runs the module and writes data/processed/findlay.csv"""
