@@ -15,13 +15,13 @@ for d in (INTERIM, PROCESSED, FIGURES, TABLES):
 FINDLAY_XLSX = RAW / "findlay_2018.xlsx"
 ESM_CSV = RAW / "esm1b_brca1.csv"
 STARITA_XLSX = RAW / "starita_2018_hdr.xlsx"
-GENOME_FASTA = RAW / "genome" / "Homo_sapiens.GRCh37.dna.primary_assembly.fa"
+GENOME_FASTA = RAW / "genome" / "Homo_sapiens.GRCh37.dna.chromosome.17.fa"
 
 #Analysis Settings
 SEED = 0
 TARGET_FPR = 0.05                   # threshold is picked on training folds to hit this
 RNA_DEPLETED_CUTOFF = -1.0          # both replicates below this => RNA-depleted
-DROP_LABELS = ("intermediate",)
+DROP_LABELS = ("INT",)
 BRCA1_CHROM = "17"
 
 FINDLAY_CSV = PROCESSED / "findlay.csv"

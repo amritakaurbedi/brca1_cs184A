@@ -1,9 +1,9 @@
-"""Read the Findlay supplement, keep missense SNVs, validate coordinates
-Writes data/interim/findlay.csv with one row per distinct DNA variant
+"""Read the Findlay supplement, keep missense SNVs, validate coordinate.
+Writes data/processed/findlay.csv with one row per distinct DNA variant.
 """
 
 import pandas as pd
-from config import FINDLAY_XLSX, INTERIM, GENOME_FASTA, BRCA1_CHROM, RNA_DEPLETED_CUTOFF
+from config import FINDLAY_XLSX, FINDLAY_CSV, GENOME_FASTA, BRCA1_CHROM, RNA_DEPLETED_CUTOFF
 
 SHEET = 0
 
@@ -92,23 +92,23 @@ def add_rna_flag(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy()
     r1,r2 = out ["rna_rep1"], out["rna_rep2"]
 
-    out["rna_measured"] = r1.nota() & r2.nota()
+    out["rna_measured"] = r1.notna() & r2.notna()
     out["rna_depleted"] = (
         out["rna_measured"] & (r1 < RNA_DEPLETED_CUTOFF) & (r2 < RNA_DEPLETED_CUTOFF)
     )
 
     n_missing = int((~out["rna_measured"]).sum())
     print(f"RNA: {n_missing} variants missing a replicate score; "
-          f"{int(out["rna_depleted"].sum())} of ")
+          f"{int(out['rna_depleted'].sum())} of the rest are depleted.")
+    return out
 
 def main() -> None:
     """Runs the module and writes data/processed/findlay.csv"""
-    df = keep_missense(load())
+    df = add_rna_flag(add_exon(keep_missense(load())))
     check_reference_bases(df)
     df["rna_depleted"] = (df["rna_rep1"] < -1.0) & (df["rna_rep2"] < -1.0)
-    out = INTERIM / "findlay.csv"
-    df.to_csv(out, index=False)
-    print(f"wrote {out} ({len(df)} rows)")
+    df.to_csv(FINDLAY_CSV, index=False)
+    print(f"wrote {FINDLAY_CSV} ({len(df)} rows)")
     print(df["function_class"].value_counts())
 
 if __name__ == "__main__":
