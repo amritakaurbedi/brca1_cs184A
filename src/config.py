@@ -24,6 +24,11 @@ RNA_DEPLETED_CUTOFF = -1.0          # both replicates below this => RNA-depleted
 DROP_LABELS = ("intermediate",)
 BRCA1_CHROM = "17"
 
+FINDLAY_CSV = PROCESSED / "findlay.csv"
+SPLICEAI_CSV = INTERIM / "spliceai.csv"
+ESM_MATCHED = INTERIM / "esm_matched.csv"
+ANALYSIS_TABLE = PROCESSED / "analysis_table.csv"
+
 FEATURE_SETS = {
     "esm_only": ["esm1b_score"],
     "spliceai_only": ["spliceai_max_delta"],
