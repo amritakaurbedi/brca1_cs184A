@@ -102,7 +102,7 @@ def fit_tree(train: pd.DataFrame, features: list[str]):
 OR_RULE = "or_rule"
 TREE = "tree"
 
-def run_loeo(df : pd.DataFrame, verbose: bool = True) -> pd.DataFrame:
+def run_loeo(df : pd.DataFrame, verbose: bool = True, target_fpr: float = TARGET_FPR) -> pd.DataFrame:
     """Leave-one-exon-out for every feature set.
     Returns one row per (model, held-out variant) carrying prob, pred, and the threshold that was chosen on that fold's training data.
     """
@@ -120,7 +120,7 @@ def run_loeo(df : pd.DataFrame, verbose: bool = True) -> pd.DataFrame:
             block["model"] = name
 
             if name == OR_RULE:
-                alpha, t_esm, t_spl = fit_or_rule(train, TARGET_FPR)
+                alpha, t_esm, t_spl = fit_or_rule(train, target_fpr)
                 block["pred"] = (
                     (test["esm1b_score"] <= t_esm)
                     | (test["spliceai_max_delta"] >= t_spl)
@@ -135,7 +135,7 @@ def run_loeo(df : pd.DataFrame, verbose: bool = True) -> pd.DataFrame:
                 thr = threshold_at_fpr(
                     model.predict_proba(train[features])[:, 1],
                     train["y"].to_numpy(),
-                    TARGET_FPR,
+                    target_fpr,
                 )
                 block["threshold"] = thr
                 block["prob"] = model.predict_proba(test[features])[:, 1]
