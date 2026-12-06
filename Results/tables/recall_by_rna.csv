@@ -1,0 +1,7 @@
+model,rna_depleted,n,recall
+combined,False,369.0,0.5989159891598916
+combined,True,64.0,0.390625
+esm_only,False,369.0,0.6449864498644986
+esm_only,True,64.0,0.25
+spliceai_only,False,369.0,0.04607046070460705
+spliceai_only,True,64.0,0.640625
