@@ -16,7 +16,7 @@ from config import ANALYSIS_TABLE, TABLES, SEED, TARGET_FPR, FEATURE_SETS
 
 def split(df: pd.DataFrame, exon:int)-> tuple[pd.DataFrame, pd.DataFrame]:
     """Return (train,test) for one held-out exon.
-    Training excludes the exon itseld and every variant sharing a residue position with it. 
+    Training excludes the exon itself and every variant sharing a residue position with it. 
     """
 
     test = df[df["exon"] == exon]
@@ -24,7 +24,7 @@ def split(df: pd.DataFrame, exon:int)-> tuple[pd.DataFrame, pd.DataFrame]:
     return train, test
 
 def fit(train: pd.DataFrame, features: list[str]):
-    """Standardize then fir logistic regression. Same model type for all feature sets."""
+    """Standardize then for logistic regression. Same model type for all feature sets."""
     model = make_pipeline(
         StandardScaler(),
         LogisticRegression(max_iter=1000, random_state=SEED),
@@ -33,7 +33,7 @@ def fit(train: pd.DataFrame, features: list[str]):
     return model
 
 def threshold_at_fpr(scores: np.ndarray, y: np.ndarray, target:float) -> float:
-    """Lowest threshold whose false-postiive rate on these rows is <= target/
+    """Lowest threshold whose false-positive rate on these rows is <= target.
     Sorts the negatives descending and cuts just above the k-th highest, where k = floor(target * n_negatives).
     Called only on training-fold rows.
     """
@@ -46,7 +46,7 @@ def threshold_at_fpr(scores: np.ndarray, y: np.ndarray, target:float) -> float:
     return float(negatives[k-1]) + 1e-12
 
 def run_loeo(df : pd.DataFrame, verbose: bool = True) -> pd.DataFrame:
-    """Leave-one-exon-out for ever feature set.
+    """Leave-one-exon-out for every feature set.
     Returns one row per (model, held-out variant) carrying prob, pred, and the threshold that was chosen on that fold's training data.
     """
     blocks = []
@@ -56,7 +56,7 @@ def run_loeo(df : pd.DataFrame, verbose: bool = True) -> pd.DataFrame:
             if train["y"].nunique() < 2 or len(test) == 0:
                 if verbose:
                     print(f"skipping exon {exon} for {name}: training fold has one class")
-                    continue
+                continue
 
             model = fit(train, features)
             thr = threshold_at_fpr(
@@ -70,7 +70,7 @@ def run_loeo(df : pd.DataFrame, verbose: bool = True) -> pd.DataFrame:
             block["prob"] = model.predict_proba(test[features])[:, 1]
             block["pred"] = (block["prob"] >= thr).astype(int)
             blocks.append(block)
-    return pd.concat(blocks,ignore_index=False)
+    return pd.concat(blocks,ignore_index=True)
 
 def _counts(d:pd.DataFrame) -> pd.Series:
     """Confusion counts and rates for one group of held-out predictions.
@@ -85,7 +85,7 @@ def _counts(d:pd.DataFrame) -> pd.Series:
             "n": len(d), "tp" : tp, "fp": fp, "fn": fn, "tn": tn,
             "recall": tp/ (tp + fn) if (tp+fn) else np.nan,
             "fpr": fp / (fp + tn) if (fp + tn) else np.nan,
-            "precission" : tp / (tp + fp) if (tp + fp) else np.nan
+            "precision" : tp / (tp + fp) if (tp + fp) else np.nan
         }
     )
 
@@ -111,12 +111,12 @@ def recovered_by_combined(pv:pd.DataFrame) -> pd.DataFrame:
     key = ["chrom", "pos", "ref", "alt"]
     wide = pv.pivot_table(index = key, columns="model", values="pred")
     if not {"esm_only", "combined"} <= set(wide.columns):
-        return pd.DataFrame
+        return pd.DataFrame()
     info = pv.drop_duplicates(key).set_index(key)[
         ["variant", "exon", "y", "esm1b_score", "spliceai_max_delta", "rna_depleted"]
     ]
     out = wide.join(info)
-    return out[(["esm_only"] == 0) & (out["combined"] == 1) & (out["y"] == 1)].reset_index()
+    return out[(out["esm_only"] == 0) & (out["combined"] == 1) & (out["y"] == 1)].reset_index()
 
 def main() -> None:
     df = pd.read_csv(ANALYSIS_TABLE)
