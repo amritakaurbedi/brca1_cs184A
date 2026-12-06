@@ -74,7 +74,7 @@ def fig1_score_scatter(df: pd.DataFrame) -> None:
     leg = ax.legend(frameon=False, labelcolor=INK, loc="upper left", markerscale=2.2)
     for h in leg.legend_handles:
         h.set_alpha(1)
-
+    _save(fig, "fig1_score_scatter.png")
 
 def fig2_paired_differences(diffs: pd.DataFrame) -> None:
     """Each model minus ESM-1b, with exon-clustered 95% CIs.
