@@ -90,6 +90,15 @@ def rna_cutoff_sensitivity(pv: pd.DataFrame, cutoffs=RNA_CUTOFFS) -> pd.DataFram
         out.append(block)
     return pd.concat(out, ignore_index=True)
 
+def paired_diffs_by_budget(df: pd.DataFrame, budgets=BUDGETS) -> pd.DataFrame:
+    """Paired differences vs ESM-1b at every false-positive budget."""
+    out = []
+    for t in budgets:
+        block = paired_diffs(run_loeo(df, verbose=False, target_fpr=t), f"fpr_{t}")
+        block["target_fpr"] = t
+        out.append(block)
+    return pd.concat(out, ignore_index=True)
+
 def main() -> None:
     df = pd.read_csv(ANALYSIS_TABLE)
 
@@ -118,6 +127,12 @@ def main() -> None:
     print(ci.round(3).to_string(index=False))
     print(f"\npaired difference vs {REFERENCE}")
     print(pd_.round(3).to_string(index=False))
+
+    by_budget = paired_diffs_by_budget(df)
+    by_budget.to_csv(TABLES / "paired_diffs_by_budget.csv", index=False)
+    print("\nsignificant differences by budget")
+    print(by_budget[by_budget["excludes_zero"]][
+        ["target_fpr", "model", "difference"]].round(3).to_string(index=False))
 
 
 if __name__ == "__main__":
