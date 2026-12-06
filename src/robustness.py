@@ -70,6 +70,26 @@ def paired_diffs(pv: pd.DataFrame, label: str,
                     "excludes_zero": bool(lo > 0 or hi < 0)})
     return pd.DataFrame(out)
 
+def rna_cutoff_sensitivity(pv: pd.DataFrame, cutoffs=RNA_CUTOFFS) -> pd.DataFrame:
+    """Does the subgroup result survive a different RNA-depletion threshold?"""
+    out = []
+    for c in cutoffs:
+        depleted = (
+            (pv["rna_rep1"] < c) & (pv["rna_rep2"] < c) & pv["rna_measured"]
+        )
+        sub = pv[depleted & (pv["y"] == 1)]
+        n_variants = sub["variant"].nunique()
+        n_exons = sub["exon"].nunique()
+        if n_variants < 5 or n_exons < 3:
+            print(f"  cutoff {c}: only {n_variants} variants in {n_exons} exons, skipping")
+            continue
+        block = paired_diffs(sub, f"rna_cutoff_{c}")
+        block["cutoff"] = c
+        block["n_variants"] = n_variants
+        block["n_exons"] = n_exons
+        out.append(block)
+    return pd.concat(out, ignore_index=True)
+
 def main() -> None:
     df = pd.read_csv(ANALYSIS_TABLE)
 
@@ -87,6 +107,12 @@ def main() -> None:
     pd_ = pd.concat([paired_diffs(pv, "all"),
                      paired_diffs(depleted, "rna_depleted")], ignore_index=True)
     pd_.to_csv(TABLES / "paired_diffs.csv", index=False)
+
+    sens = rna_cutoff_sensitivity(pv)
+    sens.to_csv(TABLES / "rna_cutoff_sensitivity.csv", index=False)
+    print("\nRNA-depletion cutoff sensitivity")
+    cols = ["cutoff", "n_variants", "model", "difference", "ci_low", "ci_high", "excludes_zero"]
+    print(sens[cols].round(3).to_string(index=False))
 
     print(f"\nrecall with exon-clustered 95% CI (target FPR {TARGET_FPR:.0%})")
     print(ci.round(3).to_string(index=False))
