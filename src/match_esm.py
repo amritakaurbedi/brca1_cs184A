@@ -1,5 +1,5 @@
 """This module attaches ESM-1b scores by residue position and amino acid change.
-Join key is (aa_pos, aa_ref, aa_alt). Two different DNA variants can share a key, which is intentional: they get the same ESM-b score.
+Join key is the substitution string (eg: K70N) built identically on both sides. Two different DNA variants can share a key, which is intentional: they get the same ESM-b score.
 The reference residue in the ESM table is checked against the FIndlay reference residue. A mismatch means the two sources use different isoform numbering, which would silently shift every score by a constant offset.
 """
 
