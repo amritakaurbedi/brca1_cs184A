@@ -171,7 +171,7 @@ def summarize_per_exon(pv: pd.DataFrame) -> pd.DataFrame:
 
 def recall_by_rna(pv:pd.DataFrame) -> pd.DataFrame:
     """Recall among LOF variants, split by RNA depletion.
-    Variants with no RNA measurements are excluded rather than counted as intact.
+    Variants with no RNA measurements are excluded rather than counted as non-depleted.
     """
     lof = pv[(pv["y"] == 1) &pv["rna_measured"]]
     return (

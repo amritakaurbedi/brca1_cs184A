@@ -12,9 +12,11 @@ from config import TABLES
 KEY = ["chrom", "pos", "ref", "alt"]
 INFO = ["variant", "exon", "y", "esm1b_score", "spliceai_max_delta", "rna_depleted", "starita_countdepleted"]
 
-def wide_predictions() -> pd.DataFrame:
-    """One row per DNA variant, with each model's prediction as its own column."""
-    pv = pd.read_csv(TABLES / "loeo_predictions.csv")
+def wide_predictions(pv: pd.DataFrame | None = None) -> pd.DataFrame:
+    """One row per DNA variant, with each model's prediction as its own column.
+    Pass a predictions frame to use the caller's own cross-validation output;
+    omit it to load the committed loeo_predictions.csv.
+    """
     if pv is None:
         pv = pd.read_csv(TABLES / "loeo_predictions.csv")
     wide = pv.pivot_table(index = KEY, columns="model", values="pred")
