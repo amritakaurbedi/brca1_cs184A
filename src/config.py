@@ -12,9 +12,9 @@ for d in (INTERIM, PROCESSED, FIGURES, TABLES):
     d.mkdir(parents=True, exist_ok=True)
 
 # Inputs
-FINDLAY_XLSX = RAW / "findlay_2018.xlsx"
+FINDLAY_XLSX = RAW / "starita_2018_tableS7.tsv"
 ESM_CSV = RAW / "esm1b_brca1.csv"
-STARITA_XLSX = RAW / "starita_2018_hdr.xlsx"
+STARITA_TSV = RAW / "starita_2018_hdr.xlsx"
 GENOME_FASTA = RAW / "genome" / "Homo_sapiens.GRCh37.dna.chromosome.17.fa"
 
 #Analysis Settings

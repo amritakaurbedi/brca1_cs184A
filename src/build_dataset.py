@@ -3,28 +3,22 @@ Output: data/processed/analysis_table.csv, one row per distinct DNA variant
 Model features:
 esm1b_score         from the ESM1-b catalog, matched by substitution
 spliceai_max_delta  max of the four SpliceAI deltas, matched by coordinate
-y                   1 = LOF, o = FUNC
+y                   1 = LOF, 0 = FUNC
 """
 
 import pandas as pd
 from config import ESM_MATCHED, SPLICEAI_CSV, STARITA_TSV, DROP_LABELS, FEATURE_SETS, ANALYSIS_TABLE
 
-LABEL_TO_Y = {"FUNC": 1, "LOF": 0}
-
-STARITA_COLUMN_MAP = {
-    "aa_pos": "position",
-    "aa_ref": "wt_aa",
-    "aa_alt": "mut_aa",
-    "starita_score": "hdr_score"
-}
+LABEL_TO_Y = {"FUNC": 0, "LOF": 1}
 
 def load_starita() -> pd.DataFrame:
-    """Read the Starita Table 37: countDepleted (0-4) per amino-acid substitutio. High = LOF"""
+    """Read the Starita Table S7: countDepleted (0-4) per amino-acid substitutio. High = LOF"""
     if not STARITA_TSV.exists():
         print(f"no Starita file; cross-assay columns will be empty")
         return pd.DataFrame(columns=["variant", "starita_countpass", "starita_countdepleted"])
     s = pd.read_csv(STARITA_TSV, sep="\t")
     s = s[(s["mut_type"] == "missense") & s["variantID"].notna()]
+    s = s.drop(columns=["variant"])
     s = s.rename(columns={"variantID" : "variant",
                           "countPass" : "starita_countpass",
                           "countDepleted" : "starita_countdepleted"
@@ -46,14 +40,14 @@ def main() -> None:
 
     starita = load_starita()
     if len(starita):
-        df = df.merge(starita, on=["aa_pos", "aa_ref", "aa_alt"], how = "left")
-        print(f"{int(df['starita_score'].notna().sum())} variants overlap the Starita assay")
+        df = df.merge(starita, on=["variant"], how = "left")
     else:
-        df["starita_score"] = pd.NA
+        df["starita_countdepleted"] = pd.NA
 
     before = len(df)
     df = df[~df["function_class"].isin(DROP_LABELS)].copy()
     print(f"dropped {before - len(df)} intermediate variants; {len(df)} remain")
+    print(f"{int(df['starita_countdepleted'].notna().sum())} variants overlap the Starita assay")
 
     df["y"] = df["function_class"].map(LABEL_TO_Y)
     if df["y"].isna().any():
