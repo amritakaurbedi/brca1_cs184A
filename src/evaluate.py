@@ -106,17 +106,25 @@ def run_loeo(df : pd.DataFrame, verbose: bool = True) -> pd.DataFrame:
             if name == OR_RULE:
                 alpha, t_esm, t_spl = fit_or_rule(train, TARGET_FPR)
                 block["pred"] = (
-                    (test["esm1b_score"] <= t_esm) | (test["spliceai_max_delta"] >= t_spl)).astype(int)
+                    (test["esm1b_score"] <= t_esm)
+                    | (test["spliceai_max_delta"] >= t_spl)
+                ).astype(int)
+                block["prob"] = np.nan        # a rule has no probability
+                block["threshold"] = np.nan
+                block["or_alpha"] = alpha
+                block["or_t_esm"] = t_esm
+                block["or_t_spliceai"] = t_spl
             else:
                 model = fit(train, features)
                 thr = threshold_at_fpr(
                     model.predict_proba(train[features])[:, 1],
                     train["y"].to_numpy(),
                     TARGET_FPR,
-                    )
-            block["threshold"] = thr
-            block["prob"] = model.predict_proba(test[features])[:, 1]
-            block["pred"] = (block["prob"] >= thr).astype(int)
+                )
+                block["threshold"] = thr
+                block["prob"] = model.predict_proba(test[features])[:, 1]
+                block["pred"] = (block["prob"] >= thr).astype(int)
+
             blocks.append(block)
     return pd.concat(blocks,ignore_index=True)
 
