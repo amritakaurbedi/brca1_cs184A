@@ -3,4 +3,4 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 .env
-data/raw/genome.Rhistory
+data/raw/genome/.Rhistory
