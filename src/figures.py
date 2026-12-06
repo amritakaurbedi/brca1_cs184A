@@ -11,6 +11,7 @@ Outputs, under results/figures/:
     fig5_fpr_sweep.png           recall across false-positive budgets
     fig6_rna_cutoff.png          effect size vs RNA-depletion cutoff
 """
+import textwrap
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -45,8 +46,10 @@ def _style(ax, xlabel="", ylabel="", title=""):
     ax.tick_params(colors=MUTED, length=0)
     ax.set_axisbelow(True)
 
-def _note(fig, text):
-    fig.text(0.01, -0.035, text, fontsize=7.5, color=MUTED)
+def _note(fig, text, width=105):
+    """Footnote under the axes, wrapped so a long note cannot stretch the canvas."""
+    fig.text(0.01, -0.035, textwrap.fill(text, width),
+             fontsize=7.5, color=MUTED, va="top")
 
 def _save(fig, name):
     fig.tight_layout()
@@ -65,15 +68,18 @@ def fig1_score_scatter(df: pd.DataFrame) -> None:
     for y, color, marker, name in ((0, BLUE, "o", "Functional"),
                                    (1, ORANGE, "^", "Loss of Function")):
         s = df[df["y"] == y]
-        ax.scatter(s["esm1b_score"], s["spliceai_max_delta"], s=9, alpha=0.38,
+        ax.scatter(s["esm1b_score"], s["spliceai_max_delta"], s=10, alpha=0.5,
                    c=color, marker=marker, linewidths=0, label=f"{name} (n={len(s)})")
     ax.axhline(0.2, color=MUTED, lw=1, ls="--")
     ax.text(ax.get_xlim()[0] + 0.3, 0.225, "SpliceAI 0.2", color=MUTED, fontsize=7.5)
     _style(ax, "ESM-1b Score (Lower = More Damaging)", "SpliceAI Max Delta",
-           "ESM-1b and SpliceAI flag largely non-overlapping variants")
+           "ESM-1b and SpliceAI scores are nearly uncorrelated "
+           "(Spearman rho = -0.05)")
     leg = ax.legend(frameon=False, labelcolor=INK, loc="upper left", markerscale=2.2)
     for h in leg.legend_handles:
         h.set_alpha(1)
+    _note(fig, "Of the 299 loss-of-function variants flagged by either model at a 5% "
+               "false-positive rate, only 19 (6%) are flagged by both.")
     _save(fig, "fig1_score_scatter.png")
 
 def fig2_paired_differences(diffs: pd.DataFrame) -> None:
@@ -107,12 +113,8 @@ def fig2_paired_differences(diffs: pd.DataFrame) -> None:
         _style(ax, "Difference in Recall vs. ESM-1b (Percentage Points)", "", title)
         ax.grid(axis="x", color=GRID, lw=0.8)
         ax.set_xlim(-75, 85)
-
     _note(fig, "Bold and * mark differences whose 95% CI excludes zero. Intervals from "
                "2,000 exon-clustered bootstrap resamples (13 exons).")
-
-    fig.text(0.01, -0.04, "* 95% CI excludes zero. Intervals from 2,000 exon-clustered "
-             "bootstrap resamples (13 exons).", fontsize=7.5, color=MUTED)
     _save(fig, "fig2_paired_differences.png")
 
 
@@ -141,8 +143,8 @@ def fig3_recall_by_rna(cis: pd.DataFrame) -> None:
     ax.set_xticks(list(x))
     ax.set_xticklabels([LABEL[m] for m in piv.index])
     ax.set_ylim(0, 100)
-    _style(ax, "", "Recall Among Loss-of-Function Variants",
-           "SpliceAI and ESM-1b recall invert between the two subgroups")
+    _style(ax, "", "Recall Among Loss-of-Function Variants (%)",
+           "Recall inverts between all LOF variants and the RNA-depleted subset")
     ax.grid(axis="y", color=GRID, lw=0.8)
     ax.legend(frameon=False, labelcolor=INK, loc="upper center", ncol=2)
     _note(fig, "Error bars are 95% exon-clustered bootstrap CIs.")
@@ -174,9 +176,6 @@ def fig4_conflicting(conf: pd.DataFrame) -> None:
     ax.legend(frameon=False, labelcolor=INK, loc="lower right")
     _note(fig, "Brackets give the number of DNA variants per substitution. F1668L has two "
                "functional variants both at 0.00, which overlap: 11 variants, 10 visible points.")
-    fig.text(0.01, -0.04, "Brackets give the number of DNA variants per substitution. "
-             "F1668L has two functional variants both at 0.00, which overlap: "
-             "11 variants, 10 visible points.", fontsize=7.5, color=MUTED)
     _save(fig, "fig4_conflicting.png")
 
 def fig5_fpr_sweep(sweep: pd.DataFrame) -> None:
@@ -190,15 +189,16 @@ def fig5_fpr_sweep(sweep: pd.DataFrame) -> None:
                 markeredgecolor="white", markeredgewidth=1, label=LABEL[m])
     ax.axvline(5, color=MUTED, lw=1, ls="--")
     ax.text(5.8, 4, "Pre-specified 5%", color=MUTED, fontsize=7.5)
-    ax.set_xlim(0, 32)
+    ax.set_xlim(0.2, 30.8)
     ax.set_ylim(0, 100)
     _style(ax, "Target False-Positive Rate (%)", "Recall Among LOF Variants (%)",
            "Combined models offer limited overall recall gains across operating points")
     ax.grid(color=GRID, lw=0.8)
     ax.legend(frameon=False, labelcolor=INK, loc="lower right", ncol=2)
-    _note(fig, "Point estimates only. Differences between the four stronger models fall "
-               "within bootstrap CIs at every budget shown (fig 2); observed FPRs are not "
-               "identical across models.")
+    _note(fig, "Point estimates. Paired bootstrap CIs computed at every budget shown "
+               "(paired_diffs_by_budget.csv): neither the OR rule nor the combined model "
+               "differs significantly from ESM-1b at any budget; the tree is significantly "
+               "worse at 1%, 2% and 30%, and SpliceAI alone at all seven.")
     _save(fig, "fig5_fpr_sweep.png")
 
 def fig6_rna_cutoff(sens: pd.DataFrame) -> None:
