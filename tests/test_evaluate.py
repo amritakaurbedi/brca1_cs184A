@@ -67,6 +67,9 @@ def test_split_drops_rows_only_for_the_two_stated_reasons():
         assert (dropped["aa_pos"].isin(set(test["aa_pos"]))).all()
 
 def test_run_loeo_scores_every_model_and_every_variant_once():
+    """Every model scores every variant once; probability stay in [0,1].
+    or_rule has no probability, so the range check covers the three probabilistic models only.
+    """
     rng = np.random.default_rng(2)
     n = 400
     esm = rng.normal(size=n)
@@ -86,11 +89,14 @@ def test_run_loeo_scores_every_model_and_every_variant_once():
     for name, block in pv.groupby("model"):
         assert len(block) == n                          # each variant held out exactly once
     assert set(pv["pred"].unique()) <= {0, 1}
-    assert ((pv["prob"] >= 0) & (pv["prob"] <= 1)).all()
+    probs = pv["prob"].dropna()
+    assert ((probs >= 0) & (probs <= 1)).all()
 
 
 def test_predictions_follow_the_fold_threshold():
-    """pred must be prob >= threshold, with the threshold from the training fold."""
+    """pred must be prob >= threshold, with the threshold from the training fold.
+    Skips or_rule, which is a threshold pair rather than a probability model.
+    """
     rng = np.random.default_rng(3)
     n = 300
     esm = rng.normal(size=n)
@@ -104,7 +110,8 @@ def test_predictions_follow_the_fold_threshold():
         }
     )
     pv = run_loeo(df, verbose=False)
-    assert (pv["pred"] == (pv["prob"] >= pv["threshold"]).astype(int)).all()
+    scored = pv[pv["threshold"].notna()]
+    assert (scored["pred"] == (scored["prob"] >= scored["threshold"]).astype(int)).all()
 
 def test_label_map_is_not_inverted():
     """LOF must be the positive class. Inverting this breaks everything silently."""
