@@ -45,12 +45,54 @@ def threshold_at_fpr(scores: np.ndarray, y: np.ndarray, target:float) -> float:
         return float(negatives[0]) + 1e-12
     return float(negatives[k-1]) + 1e-12
 
+def threshold_at_fpr_low(scores: np.ndarray, y: np.ndarray, target: float) -> float:
+    """Mirror of threshold_at_fpr for a feature where LOW values mean LOF.
+    More negative ESM-1b score means more likely damaging.
+    """
+    negatives = np.sort(scores[y == 0])
+    if len(negatives) == 0:
+        return -np.inf
+    k = int(np.floor(target * len(negatives)))
+    if k == 0:
+        return float(negatives[0]) - 1e-12
+    return float(negatives[k-1]) - 1e-12
+
+def fit_or_rule(train: pd.DataFrame, target_fpr: float, alphas=(0.0, 0.25, 0.5, 0.75, 1.0)) -> tuple[float, float, float]:
+    """Calibrate two independent thresholds whose union holds the FPR budget.
+    A variant is flaggedif ESM-1b is low enough or SpliceAI is high enough. alpha is the share of the FPR budget given to ESM-1b; the rest goes to SpliceAI.
+    Because the union of two events is at most the sum of their probabilities, any split satisfies the overall budget by construction.
+
+    alpha is chosen to maximize recall on the training fold. alpha = 1.0 gives the whole budget to ESM-1b and so reproduces esm_only; including it means
+    a degenerated winner is visible rather than hidden.
+
+    Returns (alpha, esm_threshold, spliceai_threshold)
+    """
+
+    y = train["y"].to_numpy()
+    esm = train["esm1b_score"].to_numpy()
+    spl = train["spliceai_max_delta"].to_numpy()
+
+    best = None
+
+    for a in alphas:
+        t_esm = threshold_at_fpr_low(esm, y, a * target_fpr)
+        t_spl = threshold_at_fpr(spl, y, (1 - a) * target_fpr)
+        pred = (esm <= t_esm) | (spl >= t_spl)
+        fpr = pred[y == 0].mean() if (y == 0).any() else 0.0
+        recall = pred[y == 1].mean() if (y == 1).any() else 0.0
+        if fpr <= target_fpr + 1e-12 and (best is None or recall > best[0]):
+            best = (recall, a, t_esm, t_spl)
+    return best[1], best[2], best[3]
+
+OR_RULE = "or_rule"
+
 def run_loeo(df : pd.DataFrame, verbose: bool = True) -> pd.DataFrame:
     """Leave-one-exon-out for every feature set.
     Returns one row per (model, held-out variant) carrying prob, pred, and the threshold that was chosen on that fold's training data.
     """
     blocks = []
-    for name, features in FEATURE_SETS.items():
+    for name in list(FEATURE_SETS) + [OR_RULE]:
+        features = FEATURE_SETS.get(name)
         for exon in sorted(df["exon"].unique()):
             train, test = split(df, exon)
             if train["y"].nunique() < 2 or len(test) == 0:
@@ -58,14 +100,20 @@ def run_loeo(df : pd.DataFrame, verbose: bool = True) -> pd.DataFrame:
                     print(f"skipping exon {exon} for {name}: training fold has one class")
                 continue
 
-            model = fit(train, features)
-            thr = threshold_at_fpr(
-                model.predict_proba(train[features])[:, 1],
-                train["y"].to_numpy(),
-                TARGET_FPR,
-            )
             block = test.copy()
             block["model"] = name
+
+            if name == OR_RULE:
+                alpha, t_esm, t_spl = fit_or_rule(train, TARGET_FPR)
+                block["pred"] = (
+                    (test["esm1b_score"] <= t_esm) | (test["spliceai_max_delta"] >= t_spl)).astype(int)
+            else:
+                model = fit(train, features)
+                thr = threshold_at_fpr(
+                    model.predict_proba(train[features])[:, 1],
+                    train["y"].to_numpy(),
+                    TARGET_FPR,
+                    )
             block["threshold"] = thr
             block["prob"] = model.predict_proba(test[features])[:, 1]
             block["pred"] = (block["prob"] >= thr).astype(int)
