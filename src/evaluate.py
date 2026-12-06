@@ -12,6 +12,7 @@ import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+from sklearn.tree import DecisionTreeClassifier
 from config import ANALYSIS_TABLE, TABLES, SEED, TARGET_FPR, FEATURE_SETS
 
 def split(df: pd.DataFrame, exon:int)-> tuple[pd.DataFrame, pd.DataFrame]:
@@ -84,15 +85,30 @@ def fit_or_rule(train: pd.DataFrame, target_fpr: float, alphas=(0.0, 0.25, 0.5, 
             best = (recall, a, t_esm, t_spl)
     return best[1], best[2], best[3]
 
+def fit_tree(train: pd.DataFrame, features: list[str]):
+    """Shallow decision tree on both scores.
+    Depth and leaf size are fixed a priori rather than tuned so no hyperparameter is ever chosen using held-out data. Depth 3 over two features allows up
+    to eight regions.
+    No scaler: trees split on thresholds and are invariant to monotone rescaling.
+    """
+    model = DecisionTreeClassifier(
+        max_depth=3,
+        min_samples_leaf= 20,           # keeps leaves from forming around a handful of variants
+        random_state=SEED,
+    )
+    model.fit(train[features], train["y"])
+    return model
+
 OR_RULE = "or_rule"
+TREE = "tree"
 
 def run_loeo(df : pd.DataFrame, verbose: bool = True) -> pd.DataFrame:
     """Leave-one-exon-out for every feature set.
     Returns one row per (model, held-out variant) carrying prob, pred, and the threshold that was chosen on that fold's training data.
     """
     blocks = []
-    for name in list(FEATURE_SETS) + [OR_RULE]:
-        features = FEATURE_SETS.get(name)
+    for name in list(FEATURE_SETS) + [OR_RULE, TREE]:
+        features = FEATURE_SETS.get(name, FEATURE_SETS["combined"])
         for exon in sorted(df["exon"].unique()):
             train, test = split(df, exon)
             if train["y"].nunique() < 2 or len(test) == 0:
@@ -115,7 +131,7 @@ def run_loeo(df : pd.DataFrame, verbose: bool = True) -> pd.DataFrame:
                 block["or_t_esm"] = t_esm
                 block["or_t_spliceai"] = t_spl
             else:
-                model = fit(train, features)
+                model = fit_tree(train, features) if name == TREE else fit(train, features)
                 thr = threshold_at_fpr(
                     model.predict_proba(train[features])[:, 1],
                     train["y"].to_numpy(),
