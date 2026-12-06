@@ -14,7 +14,7 @@ for d in (INTERIM, PROCESSED, FIGURES, TABLES):
 # Inputs
 FINDLAY_XLSX = RAW / "starita_2018_tableS7.tsv"
 ESM_CSV = RAW / "esm1b_brca1.csv"
-STARITA_TSV = RAW / "starita_2018_hdr.tsv"
+STARITA_TSV = RAW / "starita_2018_tableS7.tsv"
 GENOME_FASTA = RAW / "genome" / "Homo_sapiens.GRCh37.dna.chromosome.17.fa"
 
 #Analysis Settings
