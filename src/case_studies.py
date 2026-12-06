@@ -7,7 +7,7 @@ Outputs, under results/tables/:
 """
 
 import pandas as pd
-from config import ANALYSIS_TABLE, TABLES
+from config import TABLES
 
 KEY = ["chrom", "pos", "ref", "alt"]
 INFO = ["variant", "exon", "y", "esm1b_score", "spliceai_max_delta", "rna_depleted", "starita_countdepleted"]
@@ -49,18 +49,20 @@ def main() -> None:
     df = wide_predictions()
     conf = conflicting_substitutions(df)
     conf.to_csv(TABLES / "conflicting_substitutions.csv" , index=False)
-    print(f"{conf['variant'].unique()} substituions with conflicting labels ({len{conf}} DNA variants)\n")
+    print(f"{conf['variant'].nunique()} substitutions with conflicting labels ({len(conf)} DNA variants)\n")
     cols = ["variant", "ref", "alt", "y", "esm1b_score", "spliceai_max_delta",
-            "rna_depleted", "pred_esm_only", "pred_spliceai_only", "pred_combined"]
+            "rna_depleted", "pred_esm_only", "pred_spliceai_only",
+            "pred_combined", "pred_or_rule"]
     print(conf[cols].to_string(index=False))
 
     ca = cross_assay(df)
     ca.to_csv(TABLES / "cross_assay_lof.csv", index=False)
     print(f"\n{len(ca)} LOF variants overlap the Starita assay")
-    print(ca.groupby("cdna_functional")[["spliceai_max_delta", "esmb1_score"]].agg(["size", "mean"]).round(3).to_string())
+    print(ca.groupby("cdna_functional")[["spliceai_max_delta", "esm1b_score"]].agg(["size", "mean"]).round(3).to_string())
     print("\nLOF in the genomic assay, functional from cDNA:")
     cols2 = ["variant", "exon", "starita_countdepleted", "spliceai_max_delta",
-             "esm1b_score", "rna_depleted", "pred_esm_only", "pred_combined"]
+             "esm1b_score", "rna_depleted", "pred_esm_only", "pred_combined",
+             "pred_or_rule"]
     print(ca[ca["cdna_functional"]][cols2].to_string(index=False))
 
 if __name__ == "__main__":
