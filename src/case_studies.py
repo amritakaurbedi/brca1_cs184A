@@ -15,6 +15,8 @@ INFO = ["variant", "exon", "y", "esm1b_score", "spliceai_max_delta", "rna_deplet
 def wide_predictions() -> pd.DataFrame:
     """One row per DNA variant, with each model's prediction as its own column."""
     pv = pd.read_csv(TABLES / "loeo_predictions.csv")
+    if pv is None:
+        pv = pd.read_csv(TABLES / "loeo_predictions.csv")
     wide = pv.pivot_table(index = KEY, columns="model", values="pred")
     wide.columns = [f"pred_{c}" for c in wide.columns]
     info = pv.drop_duplicates(KEY).set_index(KEY)[INFO]
