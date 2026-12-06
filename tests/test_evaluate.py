@@ -85,7 +85,7 @@ def test_run_loeo_scores_every_model_and_every_variant_once():
 
     pv = run_loeo(df, verbose=False)
 
-    assert set(pv["model"]) == {"esm_only", "spliceai_only", "combined", "or_rule"}
+    assert set(pv["model"]) == {"esm_only", "spliceai_only", "combined", "or_rule", "tree"}
     for name, block in pv.groupby("model"):
         assert len(block) == n                          # each variant held out exactly once
     assert set(pv["pred"].unique()) <= {0, 1}
