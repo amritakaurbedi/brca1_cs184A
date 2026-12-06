@@ -47,7 +47,7 @@ def test_training_fold_never_shares_a_residue_with_the_test_exon():
     """The whole point of split(): ESM-1b scores a reside, so a shared residue leaks."""
     df = _fake()
     for exon in sorted(df["exon"].unique()):
-        train,test = split(def, exon)
+        train,test = split(df, exon)
         assert not (set(train["aa_pos"]) & set(test["aa_pos"])), f"leak on exon {exon}"
 
 def test_test_exon_is_fully_held_out():
