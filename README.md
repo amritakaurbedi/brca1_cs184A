@@ -13,7 +13,7 @@ pip install -r requirements.txt
 jupyter notebook project.ipynb        # Kernel -> Change Kernel -> this venv
 ```
 
-`project.ipynb` runs top to bottom in about 20 seconds and reproduces every number and figure in the report. `project.html` is a pre-executed copy.
+project.ipynb computes the primary model evaluation and case studies, and loads the previously generated bootstrap results, sensitivity analyses, and figures. project.html contains the executed notebook.
 
 To regenerate everything from the raw inputs instead:
 
