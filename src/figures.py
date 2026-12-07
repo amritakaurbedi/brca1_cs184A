@@ -82,7 +82,7 @@ def fig1_score_scatter(df: pd.DataFrame) -> None:
     leg = ax.legend(frameon=False, labelcolor=INK, loc="upper left", markerscale=2.2)
     for h in leg.legend_handles:
         h.set_alpha(1)
-    _note(fig, "Of the 299 loss-of-function variants flagged by either model at a 5% "
+    _note(fig, "Of the 299 loss-of-function variants flagged by either model at a target 5% "
                "false-positive rate, only 19 (6%) are flagged by both.")
     _save(fig, "fig1_score_scatter.png")
 
@@ -91,8 +91,8 @@ def fig2_paired_differences(diffs: pd.DataFrame) -> None:
     The main result: nothing separates overall, three models separate among
     RNA-depleted variants.
     """
-    subsets = [("all", "All LOF Variants (n = 441)", GREY),
-               ("rna_depleted", "RNA-Depleted LOF Only (n = 63)", ORANGE)]
+    subsets = [("all", f"All LOF Variants (n = {N_LOF})", GREY),
+           ("rna_depleted", f"RNA-Depleted LOF Only (n = {N_DEP})", ORANGE)]
     fig, axes = plt.subplots(1, 2, figsize=(WIDTH * 1.55, 3.4), sharex=True)
     
     for ax, (key, title, color) in zip(axes, subsets):
@@ -135,8 +135,8 @@ def fig3_recall_by_rna(cis: pd.DataFrame) -> None:
     fig, ax = plt.subplots(figsize=(WIDTH, 4.0))
     x = range(len(piv))
     w = 0.38
-    for off, col, color, name in ((-w / 2, "all", GREY, "All LOF (n = 441)"),
-                                  (w / 2, "rna_depleted", ORANGE, "RNA-Depleted (n = 63)")):
+    for off, col, color, name in ((-w / 2, "all", GREY, f"All LOF (n = {N_LOF})"),
+                              (w / 2, "rna_depleted", ORANGE, f"RNA-Depleted (n = {N_DEP})")):
         pos = [i + off for i in x]
         ax.bar(pos, piv[col] * 100, w * 0.94, color=color, label=name)
         ax.errorbar(pos, piv[col] * 100,
@@ -192,7 +192,7 @@ def fig5_fpr_sweep(sweep: pd.DataFrame) -> None:
         ax.plot(piv.index * 100, piv[m], lw=2, color=MODEL_COLOR[m], marker="o", ms=5,
                 markeredgecolor="white", markeredgewidth=1, label=LABEL[m])
     ax.axvline(5, color=MUTED, lw=1, ls="--")
-    ax.text(5.8, 4, "Pre-specified 5%", color=MUTED, fontsize=7.5)
+    ax.text(5.8, 4, "Pre-specified 5% target", color=MUTED, fontsize=7.5)    
     ax.set_xlim(0.2, 30.8)
     ax.set_ylim(0, 100)
     _style(ax, "Target False-Positive Rate (%)", "Recall Among LOF Variants (%)",

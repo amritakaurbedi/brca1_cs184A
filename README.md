@@ -4,8 +4,7 @@
 
 ESM-1b scores amino-acid substitutions, while SpliceAI predicts splicing disruption from DNA sequences. This project asks whether SpliceAI recovers loss-of-function BRCA1 variants that a protein language model cannot see, using 1,917 missense variants measured by saturation genome editing (Findlay et al. 2018).
 
-**Headline result.** At the pre-specified 5% false-positive rate, no combination of the two predictors improves on ESM-1b alone (recall 0.590 vs 0.580 for the best combination; every exon-clustered bootstrap interval straddles zero). But among loss-of-function variants whose RNA is depleted, SpliceAI reaches 0.64 recall against ESM-1b's 0.25 (+0.39, CI +0.11 to +0.53). These results suggest that SpliceAI provides complementary information for RNA-depleted variants.
-
+**Headline result.** At a pre-specified target 5% false-positive rate (observed 5.35–5.83% across models), no combination of the two predictors showed a statistically detectable improvement over ESM-1b alone (recall 0.590 vs 0.580 for the best combination; every paired exon-clustered bootstrap interval includes zero). Among the RNA-depleted subset of loss-of-function variants, SpliceAI reaches 0.64 recall against ESM-1b's 0.25 (+0.39, CI +0.11 to +0.53). SpliceAI's precision across the full dataset is 0.40 at the target FPR, which limits what it adds to overall recall.
 ## Running it
 
 ```bash
@@ -83,7 +82,7 @@ The chr17 reference FASTA is **not** included (79 MB). `data/README.md` has the 
 | File | What it is |
 |---|---|
 | `loeo_predictions.csv` | 9,585 rows, one per (model, held-out variant): fold threshold, probability, prediction. Everything else derives from this. |
-| `model_summary.csv` | Pooled confusion counts and recall/FPR/precision per model at the 5% budget. |
+| `model_summary.csv` | Pooled confusion counts and recall/observed FPR/precision per model at the target 5% FPR. |
 | `per_exon_summary.csv` | The same, broken out by held-out exon — shows the 0.05 to 0.89 spread. |
 | `recall_by_rna.csv` | Recall among LOF variants, split by RNA depletion. |
 | `model_cis.csv` | Bootstrap confidence intervals on recall, overall and within the RNA-depleted subgroup. |
@@ -110,7 +109,7 @@ The chr17 reference FASTA is **not** included (79 MB). `data/README.md` has the 
 
 - **Leave-one-exon-out, not random k-fold.** Variants in an exon share splice sites and local sequence context. Random splits may introduce information leakage through shared sequence context. Bootstrap resampling is performed at the exon level to account for within-exon dependence. Having only 13 exon clusters limits the precision of the confidence intervals.
 - **Residue-level leakage guard.** ESM-1b scores a residue, so any training variant sharing a residue position with the held-out exon is also dropped.
-- **Thresholds calibrated on training folds only**, to a 5% false-positive rate fixed before any model was fit.
+- **Thresholds calibrated on training folds only**, to a target 5% false-positive rate fixed before any model was fit. Observed rates on held-out exons differ slightly by model.
 - **Intervals from 2,000 exon-clustered bootstrap resamples**, resampling exons rather than variants, with paired differences against ESM-1b.
 
 Full citations for both datasets are in `data/README.md`.
