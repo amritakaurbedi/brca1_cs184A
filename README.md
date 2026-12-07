@@ -2,9 +2,9 @@
 
 **CS 184A final project — Amrita Kaur Bedi**
 
-ESM-1b sees an amino-acid substitution; SpliceAI sees the DNA. This project asks whether SpliceAI recovers loss-of-function BRCA1 variants that a protein language model cannot see, using 1,917 missense variants measured by saturation genome editing (Findlay et al. 2018).
+ESM-1b scores amino-acid substitutions, while SpliceAI predicts splicing disruption from DNA sequences. This project asks whether SpliceAI recovers loss-of-function BRCA1 variants that a protein language model cannot see, using 1,917 missense variants measured by saturation genome editing (Findlay et al. 2018).
 
-**Headline result.** At the pre-specified 5% false-positive rate, no combination of the two predictors improves on ESM-1b alone (recall 0.590 vs 0.580 for the best combination; every exon-clustered bootstrap interval straddles zero). But among loss-of-function variants whose RNA is depleted, SpliceAI reaches 0.64 recall against ESM-1b's 0.25 (+0.39, CI +0.11 to +0.53). The signal is real and mechanistically specific; the 5% operating point cannot afford a predictor with 0.40 precision.
+**Headline result.** At the pre-specified 5% false-positive rate, no combination of the two predictors improves on ESM-1b alone (recall 0.590 vs 0.580 for the best combination; every exon-clustered bootstrap interval straddles zero). But among loss-of-function variants whose RNA is depleted, SpliceAI reaches 0.64 recall against ESM-1b's 0.25 (+0.39, CI +0.11 to +0.53). These results suggest that SpliceAI provides complementary information for RNA-depleted variants.
 
 ## Running it
 
@@ -39,9 +39,9 @@ pytest tests/                     # 9 tests
 |---|---|
 | `project.ipynb` | The analysis narrative: 9 sections and a conclusion. Run this. |
 | `project.html` | Pre-executed copy of the notebook, no environment needed. |
-| `requirements.txt` | Pinned floors for the main environment (Python 3.12). |
+| `requirements.txt` | Minimum package versions for the main environment (Python 3.12). |
 | `README.md` | This file. |
-| `data/README.md` | Every data source, its URL, and the four load-bearing version constraints for the SpliceAI environment. |
+| `data/README.md` | Every data source, its URL, and the four software compatibility requirements for the SpliceAI environment. |
 
 ### `src/` — the pipeline, in dependency order
 
@@ -108,7 +108,7 @@ The chr17 reference FASTA is **not** included (79 MB). `data/README.md` has the 
 
 ## Method notes
 
-- **Leave-one-exon-out, not random k-fold.** Variants in an exon share splice sites and local sequence context. Random folds would leak. The exon is the independent unit, so the effective sample size for comparing models is 13, not 1,917 — which is why the bootstrap intervals are wide.
+- **Leave-one-exon-out, not random k-fold.** Variants in an exon share splice sites and local sequence context. Random splits may introduce information leakage through shared sequence context. Bootstrap resampling is performed at the exon level to account for within-exon dependence. Having only 13 exon clusters limits the precision of the confidence intervals.
 - **Residue-level leakage guard.** ESM-1b scores a residue, so any training variant sharing a residue position with the held-out exon is also dropped.
 - **Thresholds calibrated on training folds only**, to a 5% false-positive rate fixed before any model was fit.
 - **Intervals from 2,000 exon-clustered bootstrap resamples**, resampling exons rather than variants, with paired differences against ESM-1b.

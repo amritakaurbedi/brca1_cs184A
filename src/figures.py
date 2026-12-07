@@ -18,6 +18,10 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from config import ANALYSIS_TABLE, TABLES, FIGURES
 
+_df = pd.read_csv(ANALYSIS_TABLE)
+N_LOF = int(_df["y"].sum())
+N_DEP = int((_df["y"].eq(1) & _df["rna_depleted"]).sum())
+
 # categorical slots, fixed order, never cycled
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA = "#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"
 INK, MUTED, GRID, GREY = "#191919", "#666666", "#f0f0f0", "#8a8a8a"

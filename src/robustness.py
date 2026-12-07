@@ -78,7 +78,9 @@ def rna_cutoff_sensitivity(pv: pd.DataFrame, cutoffs=RNA_CUTOFFS) -> pd.DataFram
             (pv["rna_rep1"] < c) & (pv["rna_rep2"] < c) & pv["rna_measured"]
         )
         sub = pv[depleted & (pv["y"] == 1)]
-        n_variants = sub["variant"].nunique()
+        n_variants = sub[
+            ["chrom", "pos", "ref", "alt"]
+            ].drop_duplicates().shape[0]
         n_exons = sub["exon"].nunique()
         if n_variants < 5 or n_exons < 3:
             print(f"  cutoff {c}: only {n_variants} variants in {n_exons} exons, skipping")
